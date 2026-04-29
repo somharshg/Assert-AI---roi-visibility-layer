@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Assert AI — ROI Visibility Layer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0D1F3C;
+      color: #F4F6F9;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #F5A623;
+      letter-spacing: 1px;
+    }
+
+    .live-badge {
+      background: #D94F3D;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: #162847;
+      border-radius: 10px;
+      padding: 20px 24px;
+      border-top: 3px solid #F5A623;
+    }
+
+    .stat-card.green { border-top-color: #2E8B57; }
+    .stat-card.red { border-top-color: #D94F3D; }
+
+    .stat-label {
+      font-size: 11px;
+      color: #8FA3B8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .stat-value span {
+      font-size: 14px;
+      color: #8FA3B8;
+      font-weight: 400;
+      margin-left: 6px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      color: #8FA3B8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .event-card {
+      background: #162847;
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 4px solid #8FA3B8;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .event-card.high { border-left-color: #D94F3D; }
+    .event-card.medium { border-left-color: #F5A623; }
+    .event-card.low { border-left-color: #2E8B57; }
+
+    .event-info { display: flex; flex-direction: column; gap: 4px; }
+
+    .event-type {
+      font-size: 14px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .event-meta {
+      font-size: 12px;
+      color: #8FA3B8;
+    }
+
+    .event-cost {
+      font-size: 18px;
+      font-weight: 700;
+      color: #F5A623;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>ASSERT AI — ROI VISIBILITY LAYER</h1>
+    <span class="live-badge">● LIVE</span>
+  </header>
+
+  <div class="stats-row">
+    <div class="stat-card red">
+      <div class="stat-label">Total Risk Today</div>
+      <div class="stat-value" id="total-cost">Rs 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Events Detected</div>
+      <div class="stat-value" id="event-count">0 <span>events</span></div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Highest Risk Event</div>
+      <div class="stat-value" id="top-event" style="font-size:18px;">Waiting...</div>
+    </div>
+  </div>
+
+  <div class="section-title">Live Event Feed</div>
+  <div class="event-list" id="event-list"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    let totalCost = 0;
+    let eventCount = 0;
+    let highestCost = 0;
+    let highestEvent = '';
+
+    socket.on('new-event', (event) => {
+      totalCost += event.cost;
+      eventCount++;
+
+      if (event.cost > highestCost) {
+        highestCost = event.cost;
+        highestEvent = event.type;
+      }
+
+      document.getElementById('total-cost').textContent =
+        'Rs ' + totalCost.toLocaleString('en-IN');
+      document.getElementById('event-count').innerHTML =
+        eventCount + ' <span>events</span>';
+      document.getElementById('top-event').textContent = highestEvent;
+
+      const list = document.getElementById('event-list');
+      const card = document.createElement('div');
+      card.className = `event-card ${event.severity}`;
+      card.innerHTML = `
+        <div class="event-info">
+          <div class="event-type">${event.type}</div>
+          <div class="event-meta">${event.zone} &nbsp;·&nbsp; ${event.timestamp}</div>
+        </div>
+        <div class="event-cost">${event.costFormatted}</div>
+      `;
+      list.prepend(card);
+    });
+  </script>
+
+<div style="margin-top: 28px; text-align: right;">
+    <a href="/download-report" target="_blank"
+      style="background: #F5A623; color: #0D1F3C; font-weight: 700;
+             padding: 12px 28px; border-radius: 6px; text-decoration: none;
+             font-size: 14px; letter-spacing: 0.5px;">
+      Download PDF Report
+    </a>
+  </div>
+  
+</body>
+</html>
